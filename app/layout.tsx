@@ -6,6 +6,11 @@ export const metadata: Metadata = {
   title: "Organization Health Monitor",
   description:
     "Real-time health checking, monitoring, and automated status logs across all group applications.",
+  icons: {
+    icon: "/assets/image.png",
+    shortcut: "/assets/image.png",
+    apple: "/assets/image.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
