@@ -20,11 +20,48 @@ interface ProjectDetailViewProps {
   projectId: string;
 }
 
-function formatUtcTimestamp(iso: string): string {
-  if (!iso) return "Not probed yet";
+const MONTH_NAMES = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+function parseLocalTimestampParts(iso: string): {
+  time24: string;
+  dateLabel: string;
+  fullLabel: string;
+} | null {
+  if (!iso || iso === "Not checked") return null;
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toISOString().replace("T", " ").slice(0, 19) + " UTC";
+  if (Number.isNaN(d.getTime())) return null;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const time24 = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  const dayDate = `${pad(d.getDate())} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+  const now = new Date();
+  const isToday =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  return {
+    time24,
+    dateLabel: isToday ? `Today · ${dayDate}` : dayDate,
+    fullLabel: `${dayDate}, ${time24}`,
+  };
+}
+
+function formatLocalTimestamp(iso: string): string {
+  if (!iso || iso === "Not checked") return "Not probed yet";
+  const parts = parseLocalTimestampParts(iso);
+  return parts ? parts.fullLabel : iso;
 }
 
 function StatusPill({ status }: { status: ProjectStatus }) {
@@ -264,8 +301,11 @@ function EndpointRecordRow({
             <div className="flex items-center gap-3 text-[11.5px] text-slate-500">
               <span>
                 Last checked:{" "}
-                <span className="font-medium text-slate-700">
-                  {formatUtcTimestamp(endpoint.timestamp)}
+                <span
+                  className="font-medium text-slate-700 tabular-nums"
+                  suppressHydrationWarning
+                >
+                  {formatLocalTimestamp(endpoint.timestamp)}
                 </span>
               </span>
               {tab === "api" && (
@@ -799,54 +839,101 @@ export function ProjectDetailView({ projectId }: ProjectDetailViewProps) {
             </section>
           ) : project.status !== "NOT CONFIGURED" ? (
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="animate-fade-slide-up flex items-stretch rounded-xl bg-white px-5 py-4.5 border border-slate-200/80 shadow-xs">
+              <div className="animate-fade-slide-up flex items-stretch rounded-xl bg-white px-5 py-4.5 border border-slate-200/80 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)]">
                 <span className="w-[3.5px] shrink-0 rounded-full mr-4 bg-[#2563eb]" />
-                <div>
+                <div className="flex-1">
                   <p className="text-[13.5px] font-medium text-slate-600">
                     Monitored Endpoints
                   </p>
-                  <p className="mt-2 text-[28px] font-bold text-slate-900 tabular-nums">
+                  <p className="mt-2 text-[28px] font-bold text-slate-900 tabular-nums leading-tight">
                     {endpoints.length}
+                  </p>
+                  <p className="mt-1 text-[11.5px] text-slate-400">
+                    Active health routes
                   </p>
                 </div>
               </div>
-              <div className="animate-fade-slide-up flex items-stretch rounded-xl bg-white px-5 py-4.5 border border-slate-200/80 shadow-xs">
+              <div className="animate-fade-slide-up flex items-stretch rounded-xl bg-white px-5 py-4.5 border border-slate-200/80 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)]">
                 <span className="w-[3.5px] shrink-0 rounded-full mr-4 bg-[#22c55e]" />
-                <div>
+                <div className="flex-1">
                   <p className="text-[13.5px] font-medium text-slate-600">
                     Recorded Uptime
                   </p>
-                  <p className="mt-2 text-[28px] font-bold text-slate-900 tabular-nums">
+                  <p className="mt-2 text-[28px] font-bold text-slate-900 tabular-nums leading-tight">
                     {project.uptimePercent !== null
                       ? `${project.uptimePercent}%`
                       : "—"}
                   </p>
+                  <p className="mt-1 text-[11.5px] text-slate-400">
+                    From session checks
+                  </p>
                 </div>
               </div>
-              <div className="animate-fade-slide-up flex items-stretch rounded-xl bg-white px-5 py-4.5 border border-slate-200/80 shadow-xs">
+              <div className="animate-fade-slide-up flex items-stretch rounded-xl bg-white px-5 py-4.5 border border-slate-200/80 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)]">
                 <span className="w-[3.5px] shrink-0 rounded-full mr-4 bg-[#f59e0b]" />
-                <div>
+                <div className="flex-1">
                   <p className="text-[13.5px] font-medium text-slate-600">
                     Response Latency
                   </p>
-                  <p className="mt-2 text-[28px] font-bold text-slate-900 tabular-nums">
+                  <p className="mt-2 text-[28px] font-bold text-slate-900 tabular-nums leading-tight">
                     {project.responseTimeMs !== null
                       ? `${project.responseTimeMs}ms`
                       : "—"}
                   </p>
-                </div>
-              </div>
-              <div className="animate-fade-slide-up flex items-stretch rounded-xl bg-white px-5 py-4.5 border border-slate-200/80 shadow-xs">
-                <span className="w-[3.5px] shrink-0 rounded-full mr-4 bg-[#64748b]" />
-                <div>
-                  <p className="text-[13.5px] font-medium text-slate-600">
-                    Last Checked
-                  </p>
-                  <p className="mt-2 text-[18px] font-bold text-slate-900">
-                    {formatUtcTimestamp(project.lastChecked)}
+                  <p className="mt-1 text-[11.5px] text-slate-400">
+                    Average round-trip time
                   </p>
                 </div>
               </div>
+              {(() => {
+                const checkedParts = parseLocalTimestampParts(
+                  project.lastChecked
+                );
+                return (
+                  <div className="animate-fade-slide-up flex items-stretch rounded-xl bg-white px-5 py-4.5 border border-slate-200/80 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)]">
+                    <span className="w-[3.5px] shrink-0 rounded-full mr-4 bg-[#64748b]" />
+                    <div className="flex-1 flex flex-col justify-between min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[13.5px] font-medium text-slate-600">
+                          Last Checked
+                        </p>
+                        <span
+                          className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-slate-500"
+                          aria-hidden="true"
+                        >
+                          <svg
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M12 7v5l3 2" />
+                          </svg>
+                        </span>
+                      </div>
+                      <p
+                        className="mt-2 text-[28px] font-bold tracking-tight text-slate-900 tabular-nums leading-tight"
+                        suppressHydrationWarning
+                      >
+                        {checkedParts ? checkedParts.time24 : "—"}
+                      </p>
+                      <p
+                        className="mt-1 text-[11.5px] font-medium text-slate-400 truncate"
+                        suppressHydrationWarning
+                      >
+                        {checkedParts
+                          ? checkedParts.dateLabel
+                          : "Awaiting first check"}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })()}
             </section>
           ) : null}
 

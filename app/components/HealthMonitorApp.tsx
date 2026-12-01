@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useHealthMonitor } from "../context/HealthMonitorContext";
-import type { ProjectStatus } from "../types/health";
+import { formatMethodLabel, type ProjectStatus } from "../types/health";
 import { AddProjectModal } from "./AddProjectModal";
 import { KpiCard } from "./KpiCard";
 import { ProjectsTable } from "./ProjectsTable";
@@ -24,6 +24,7 @@ export function HealthMonitorApp() {
   } = useHealthMonitor();
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isCreatingProject, setIsCreatingProject] = useState(false);
   const runAllChecksRef = useRef(runAllChecks);
@@ -70,9 +71,25 @@ export function HealthMonitorApp() {
   }, [projects]);
 
   const filteredProjects = useMemo(() => {
-    if (statusFilter === "ALL") return projects;
-    return projects.filter((p) => p.status === statusFilter);
-  }, [projects, statusFilter]);
+    const query = searchQuery.trim().toLowerCase();
+    return projects.filter((project) => {
+      if (statusFilter === "DEGRADED") {
+        if (project.status !== "DEGRADED" && project.status !== "UNHEALTHY") {
+          return false;
+        }
+      } else if (statusFilter !== "ALL" && project.status !== statusFilter) {
+        return false;
+      }
+
+      if (!query) return true;
+      return (
+        project.name.toLowerCase().includes(query) ||
+        project.domain.toLowerCase().includes(query) ||
+        project.method.toLowerCase().includes(query) ||
+        formatMethodLabel(project.method).toLowerCase().includes(query)
+      );
+    });
+  }, [projects, searchQuery, statusFilter]);
 
   const toggleFilter = (next: StatusFilter) => {
     setStatusFilter((curr) => (curr === next ? "ALL" : next));
@@ -84,7 +101,7 @@ export function HealthMonitorApp() {
       : statusFilter === "NOT CONFIGURED"
         ? "Pending Setup"
         : statusFilter === "DEGRADED"
-          ? "Degraded"
+          ? "Degraded / Down"
           : null;
 
   return (
@@ -100,8 +117,8 @@ export function HealthMonitorApp() {
                 Organization Health Monitor
               </h1>
               <p className="mt-1.5 text-[14px] sm:text-[14.5px] text-slate-600 max-w-2xl">
-                Real-time health checking, monitoring, and automated status logs
-                across all group applications.
+                Real-time endpoint monitoring, latency tracking, and status logs
+                across all organization projects.
               </p>
             </div>
 
@@ -175,7 +192,7 @@ export function HealthMonitorApp() {
               delayMs={140}
             />
             <KpiCard
-              title="Degraded"
+              title="Degraded / Down"
               value={counts.degraded}
               variant="degraded"
               isActive={statusFilter === "DEGRADED"}
@@ -188,9 +205,15 @@ export function HealthMonitorApp() {
           <section aria-label="Monitored Projects">
             <ProjectsTable
               projects={filteredProjects}
+              totalCount={projects.length}
               checkingIds={checkingIds}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
               activeFilterLabel={filterLabel}
-              onClearFilter={() => setStatusFilter("ALL")}
+              onClearFilter={() => {
+                setStatusFilter("ALL");
+                setSearchQuery("");
+              }}
             />
           </section>
         </div>

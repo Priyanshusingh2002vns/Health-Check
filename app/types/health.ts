@@ -110,6 +110,17 @@ export interface Project {
   apiEndpoints?: ApiHitEndpoint[];
 }
 
+export function formatMethodLabel(method: HealthCheckMethod): string {
+  switch (method) {
+    case "Standard Swagger Suite":
+      return "Default Health Suite";
+    case "Custom URL Ping":
+      return "Custom Endpoints";
+    case "Pending Endpoints":
+      return "Pending Setup";
+  }
+}
+
 export function formatComponentTitle(key: string): string {
   const known: Record<string, string> = {
     database: "PostgreSQL Database",
